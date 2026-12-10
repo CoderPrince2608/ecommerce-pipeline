@@ -1,6 +1,6 @@
 # RetailFlow: E-Commerce Data Pipeline
 
-An end-to-end batch data pipeline built on the real Olist Brazilian E-Commerce dataset (about 99,000 orders, 2016 to 2018). It cleans raw files and delivers reliable tables to the Finance, Risk and Operations teams.
+An end-to-end batch data pipeline built on the real Olist Brazilian E-Commerce dataset (about 99,000 orders, 2016 to 2018). It cleans raw files and delivers reliable tables to the Finance, Risk, Operations and Marketing teams.
 
 **Tools:** Python, SQL, PostgreSQL, Pandas (PySpark coming in a later stage)
 
@@ -20,6 +20,7 @@ An end-to-end batch data pipeline built on the real Olist Brazilian E-Commerce d
 | `flagged_orders` | Risk | Which orders look problematic? |
 | `order_status_summary` | Operations | How many orders are in each status? |
 | `delivery_performance` | Operations | How fast do we deliver, and how often are we late? |
+| `customer_segments` | Marketing | Who are our repeat, high-spending and low-spending customers? |
 
 ## Business rules
 
@@ -35,11 +36,48 @@ An end-to-end batch data pipeline built on the real Olist Brazilian E-Commerce d
 - `no_items`
 - `payment_mismatch` (amount paid differs from the order total by more than 1.00)
 
+**Marketing: customer_segments**
+- One row per real person (`customer_unique_id`), not per order.
+- Canceled and unavailable orders are excluded.
+- Segments: repeat customers first, then high, regular and low spenders by spend decile.
+
 ## Data checks
 
 - Gold revenue total was reconciled against Silver (15,735,527.03 both ways), which proves no money was double counted.
 - Row counts are compared between Bronze and Silver.
+- SQL files run inside a transaction, so a failed file changes nothing.
 - Every pipeline run writes a log to `logs/pipeline.log`.
+
+## Project structure
+
+```
+ecommerce-pipeline/
+├── data/raw/        original Olist CSV files (not on GitHub)
+├── data/bronze/     raw copies in Parquet (not on GitHub)
+├── src/             Python scripts
+├── sql/             SQL files, run in numbered order
+├── logs/            pipeline run logs (not on GitHub)
+└── README.md
+```
+
+## How to run
+
+1. Install Python 3.12 and PostgreSQL, then create a database named `ecommerce`.
+2. Download the Olist dataset from Kaggle and put the 9 CSV files in `data/raw/`.
+3. Create a `.env` file in the main folder with `PG_HOST`, `PG_PORT`, `PG_USER`, `PG_PASSWORD` and `PG_DB`.
+4. Set up the environment:
+   ```
+   py -3.12 -m venv venv
+   venv\Scripts\activate
+   pip install pandas sqlalchemy psycopg2-binary pyarrow python-dotenv
+   ```
+5. Run the pipeline:
+   ```
+   python src/run_sql.py sql/00_create_schemas.sql
+   python src/ingest_bronze.py
+   python src/load_bronze_to_pg.py
+   python src/run_pipeline.py
+   ```
 
 ## Project status
 
@@ -48,10 +86,16 @@ An end-to-end batch data pipeline built on the real Olist Brazilian E-Commerce d
 - [x] Silver layer (orders, customers, order items, payments)
 - [x] Gold: Finance, Risk, Operations
 - [ ] Gold: Marketing
-- [ ] Real-world problems: late files, schema changes, duplicates, failure recovery, reprocessing
+- [ ] Problem 1: duplicate records
+- [ ] Problem 2: late-arriving files
+- [ ] Problem 3: schema changes
+- [ ] Problem 4: failure recovery
+- [ ] Problem 5: reprocessing
 - [ ] Data quality checks
 - [ ] Architecture diagram
 
 ## What I learned
 
 I learned that joining orders to items directly can count money twice, so I add up items per order first.
+
+I learned to run SQL inside a transaction, so that if a file fails halfway, nothing is changed in the database.
