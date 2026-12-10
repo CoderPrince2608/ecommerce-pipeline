@@ -85,8 +85,8 @@ ecommerce-pipeline/
 - [x] Bronze layer
 - [x] Silver layer (orders, customers, order items, payments)
 - [x] Gold: Finance, Risk, Operations
-- [ ] Gold: Marketing
-- [ ] Problem 1: duplicate records
+- [x] Gold: Marketing
+- [x] Problem 1: duplicate records
 - [ ] Problem 2: late-arriving files
 - [ ] Problem 3: schema changes
 - [ ] Problem 4: failure recovery
