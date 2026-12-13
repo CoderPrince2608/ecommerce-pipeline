@@ -48,6 +48,19 @@ An end-to-end batch data pipeline built on the real Olist Brazilian E-Commerce d
 - SQL files run inside a transaction, so a failed file changes nothing.
 - Every pipeline run writes a log to `logs/pipeline.log`.
 
+## Real-world problems
+
+### 1. Duplicate records
+- Simulated: 500 exact duplicates and 5 updated versions of orders were appended to Bronze.
+- Fix: Silver keeps only the latest version of each order using ROW_NUMBER() ordered by load time, and a primary key blocks duplicates.
+- Proof: Bronze grew to 99,946 rows, Silver stayed at 99,441, the 5 updated orders showed their new status, and Finance revenue was unchanged.
+
+### 2. Late-arriving data
+- Simulated: all of Black Friday's orders (2017-11-24) were held back, then delivered later with a new load time.
+- Problem: Finance's daily revenue was missing its biggest day (total off by 178,377.63).
+- Fix: Gold groups by order date (event time), never by load time (processing time), so late rows land on their real day.
+- Proof: after the late file arrived, 2017-11-24 showed 1,166 orders and 178,377.63 revenue, no 2026 dates appeared, and the total was back to 15,735,527.03.
+
 ## Project structure
 
 ```
