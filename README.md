@@ -100,7 +100,7 @@ ecommerce-pipeline/
 - [x] Gold: Finance, Risk, Operations
 - [x] Gold: Marketing
 - [x] Problem 1: duplicate records
-- [ ] Problem 2: late-arriving files
+- [x] Problem 2: late-arriving files
 - [ ] Problem 3: schema changes
 - [ ] Problem 4: failure recovery
 - [ ] Problem 5: reprocessing
