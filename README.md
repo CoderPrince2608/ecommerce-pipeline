@@ -61,6 +61,13 @@ An end-to-end batch data pipeline built on the real Olist Brazilian E-Commerce d
 - Fix: Gold groups by order date (event time), never by load time (processing time), so late rows land on their real day.
 - Proof: after the late file arrived, 2017-11-24 showed 1,166 orders and 178,377.63 revenue, no 2026 dates appeared, and the total was back to 15,735,527.03.
 
+### 3. Schema changes
+- Simulated: (a) a new column was added to the orders file, (b) the `order_status` column was renamed to `status`.
+- Without protection: Bronze accepted the renamed file and the pipeline failed later in Silver SQL with a confusing error.
+- Fix: a schema check at ingestion. A missing required column rejects the file with a clear message and keeps the last good Bronze copy. A new column only logs a warning and is kept in Bronze. Silver selects columns by name, so extra columns are harmless.
+- Proof: the renamed file was rejected and Silver stayed at 99,441 orders. The new-column file ran through, and revenue stayed at 15,735,527.03.
+- Not handled yet: changes in data types (for example, a number column suddenly containing text).
+
 ## Project structure
 
 ```
@@ -101,7 +108,7 @@ ecommerce-pipeline/
 - [x] Gold: Marketing
 - [x] Problem 1: duplicate records
 - [x] Problem 2: late-arriving files
-- [ ] Problem 3: schema changes
+- [x] Problem 3: schema changes
 - [ ] Problem 4: failure recovery
 - [ ] Problem 5: reprocessing
 - [ ] Data quality checks
